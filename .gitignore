@@ -1,0 +1,17 @@
+/Library/
+/Logs/
+/Temp/
+/UserSettings/
+/Backup*/
+/Build*/
+/Obj/
+/.vs/
+/.idea/
+*.csproj
+*.sln
+*.user
+*.pfx
+*.keystore
+.env*
+Assets/TramDenMayGame/Editor/DaoPlayCheck.cs*
+Assets/TramDenMayGame/Scripts/DaoRunner.cs*
