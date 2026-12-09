@@ -19,14 +19,6 @@ public sealed class CloudTrail : MonoBehaviour
     string banner;
     GUIStyle style;
 
-    // Long islands after checkpoints; leave the takeoff and landing edges free.
-    [SerializeField] float[] thornPositions = { 71.6333f, 116.6833f, 161.2333f };
-    const float ThornWidth = .875f;
-    const float ThornHeight = .4375f;
-    Rect[] thorns;
-    Texture2D thornTexture;
-    Sprite thornSprite;
-    bool warnedAboutThorns;
     void Start()
     {
         pieces = FindObjectsByType<CloudPiece>();
@@ -45,74 +37,7 @@ public sealed class CloudTrail : MonoBehaviour
         view=Camera.main; audioOut=gameObject.AddComponent<AudioSource>();
         jump=Clip("Jump"); coin=Clip("Coin"); prism=Clip("Prism");
         flag=Clip("Flag"); fall=Clip("Fall"); win=Clip("Beacon");
-        BuildThorns();
         Follow(true);
-    }
-    void BuildThorns()
-    {
-        var hazards = new System.Collections.Generic.List<Rect>();
-        foreach(float x in thornPositions)
-        {
-            foreach(var island in pieces)
-            {
-                if(island.kind!=CloudPiece.Kind.Island || !island.TryGetComponent(out BoxCollider2D floor)) continue;
-                var bounds=floor.bounds;
-                if(x<bounds.min.x+1.5f || x>bounds.max.x-1.5f) continue;
-                if(!thornSprite) MakeThornSprite();
-                var hazard=new GameObject("Cum gai - "+(hazards.Count+1));
-                hazard.transform.SetParent(transform,false);
-                hazard.transform.position=new Vector3(x,bounds.max.y,0);
-                var art=hazard.AddComponent<SpriteRenderer>();
-                art.sprite=thornSprite;
-                art.sortingOrder=4;
-                // Fit the hitbox to the colored spikes, not their transparent border.
-                hazards.Add(new Rect(x-ThornWidth*.40f,bounds.max.y,ThornWidth*.80f,ThornHeight*.84f));
-                break;
-            }
-        }
-        thorns=hazards.ToArray();
-    }
-
-    void MakeThornSprite()
-    {
-        string[] pixels={
-            ".......d......",
-            "...d...dh..d..",
-            "...dh.ddh..dh.",
-            "..ddh.dhh.ddh.",
-            ".ddchddchddch.",
-            "ddcccddcccddcd",
-            "dddddddddddddd"
-        };
-        thornTexture=new Texture2D(14,7,TextureFormat.RGBA32,false)
-            {filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
-        var outline=new Color32(59,29,59,255);
-        var fill=new Color32(223,71,116,255);
-        var highlight=new Color32(255,194,142,255);
-        var transparent=new Color32(0,0,0,0);
-        for(int y=0;y<pixels.Length;y++)
-            for(int x=0;x<pixels[y].Length;x++)
-                thornTexture.SetPixel(x,pixels.Length-1-y,pixels[y][x] switch
-                    { 'd'=>outline, 'c'=>fill, 'h'=>highlight, _=>transparent });
-        thornTexture.Apply();
-        thornSprite=Sprite.Create(thornTexture,new Rect(0,0,14,7),new Vector2(.5f,0),14f/ThornWidth);
-    }
-
-    void OnDestroy()
-    {
-        if(thornSprite) Destroy(thornSprite);
-        if(thornTexture) Destroy(thornTexture);
-    }
-
-    bool HitsThorn(Vector2 from,Vector2 to)
-    {
-        foreach(var thorn in thorns)
-        {
-            if(Mathf.Max(from.x,to.x)+.18f<=thorn.xMin ||
-               Mathf.Min(from.x,to.x)-.18f>=thorn.xMax) continue;
-            if(Mathf.Min(from.y,to.y)<thorn.yMax && Mathf.Max(from.y,to.y)+.65f>thorn.yMin) return true;
-        }
-        return false;
     }
 
     void Respawn(string reason)
@@ -143,13 +68,13 @@ public sealed class CloudTrail : MonoBehaviour
         }
         float dt=Mathf.Min(.035f,Time.deltaTime);
         float x=(k.dKey.isPressed||k.rightArrowKey.isPressed?1:0)-(k.aKey.isPressed||k.leftArrowKey.isPressed?1:0);
-        buffer=press ? .13f : buffer-dt;
-        coyote=landed ? .10f : coyote-dt;
-        if(buffer>0 && coyote>0) { speed.y=9.5f; buffer=coyote=0; Sound(jump); }
+        buffer=press ? .18f : buffer-dt;
+        coyote=landed ? .16f : coyote-dt;
+        if(buffer>0 && coyote>0) { speed.y=10.2f; buffer=coyote=0; Sound(jump); }
         bool hold=k.spaceKey.isPressed || k.wKey.isPressed || k.upArrowKey.isPressed;
-        if(!hold) speed.y=Mathf.Min(speed.y,5.3f);
+        if(!hold) speed.y=Mathf.Min(speed.y,6.4f);
         Vector2 prev=fox.transform.position;
-        speed.x=Mathf.MoveTowards(speed.x,6.5f*x,48*dt); speed.y-=25*dt;
+        speed.x=Mathf.MoveTowards(speed.x,6.5f*x,48*dt); speed.y-=24*dt;
         Vector2 pos=prev+speed*dt; pos.x=Mathf.Clamp(pos.x,left+.25f,right-.25f);
         landed=false;
         foreach(var p in pieces) {
@@ -164,17 +89,6 @@ public sealed class CloudTrail : MonoBehaviour
         {
             Respawn("Thử lại từ cờ gần nhất");
             return;
-        }
-        if(HitsThorn(prev,pos))
-        {
-            Respawn("Chạm gai! Thử nhảy qua.");
-            return;
-        }
-        if(!warnedAboutThorns && thorns.Length>0 && pos.x>thorns[0].center.x-4.5f &&
-           pos.x<thorns[0].xMin)
-        {
-            warnedAboutThorns=true;
-            Message("Có gai phía trước. Nhấn giữ Space để nhảy!");
         }
         fox.transform.position=pos;
         if(x!=0) foxArt.flipX=x<0;
